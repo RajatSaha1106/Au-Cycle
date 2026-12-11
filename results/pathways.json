@@ -1,0 +1,78 @@
+{
+ "a": {
+  "case": [
+   "MeDalphos (Ad2P/NMe2)",
+   "PhI",
+   "2,2-Me2-pent-4-en-1-ol (5-exo)"
+  ],
+  "computed": [
+   0.0,
+   9.02665077301208,
+   3.081731667625718
+  ],
+  "predicted": [
+   0.0,
+   1.5734590969453224,
+   3.3382813561885505
+  ],
+  "tdts_computed": "TS_ATT",
+  "tdts_predicted": "TS_RE",
+  "verdict": "reductive elimination limits turnover (span 3.3 kcal/mol, from I3); oxidative addition and alkene attack look easy"
+ },
+ "b": {
+  "case": [
+   "MeDalphos (Ad2P/NMe2)",
+   "4-CF3-C6H4I",
+   "hex-5-en-1-ol (6-exo)"
+  ],
+  "computed": [
+   2.894952861701313,
+   2.666698236440425,
+   3.2894111282512313
+  ],
+  "predicted": [
+   2.0611922033450796,
+   6.8025189045640255,
+   2.989028903119476
+  ],
+  "tdts_computed": "TS_RE",
+  "tdts_predicted": "TS_ATT",
+  "verdict": "alkene attack limits turnover (span 6.8 kcal/mol, from I2); oxidative addition and reductive elimination look easy"
+ },
+ "c": {
+  "case": [
+   "iPr2P/N-pyrrolidinyl",
+   "4-MeO-C6H4I",
+   "hex-5-en-1-ol (6-exo)"
+  ],
+  "computed": [
+   0.0,
+   10.367988631536718,
+   3.7225473967191647
+  ],
+  "predicted": [
+   0.0,
+   6.05532725055324,
+   2.4839388906423516
+  ],
+  "tdts_computed": "TS_ATT",
+  "tdts_predicted": "TS_ATT",
+  "verdict": "alkene attack limits turnover (span 6.1 kcal/mol, from I2); oxidative addition and reductive elimination look easy"
+ },
+ "d": {
+  "case": [
+   "iPr2P/NMe2",
+   "4-F-C6H4I",
+   "2,2-Me2-pent-4-en-1-ol (5-exo)"
+  ],
+  "computed": null,
+  "predicted": [
+   1.1398882018808223,
+   2.5589754321216023,
+   5.030054131554908
+  ],
+  "tdts_computed": null,
+  "tdts_predicted": "TS_RE",
+  "verdict": "reductive elimination limits turnover (span 5.0 kcal/mol, from I3); oxidative addition and alkene attack look easy"
+ }
+}
