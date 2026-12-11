@@ -19,7 +19,7 @@ The model predicts three barriers (OA, ATT, RE) and four step energies. The ener
 reductive elimination limits turnover (span 5.0 kcal/mol, from I3); oxidative addition and alkene attack look easy
 ```
 
-This repository accompanies the paper *A Cycle-Aware Machine-Learning Model of Elementary-Step Feasibility in Ligand-Enabled Au(I)/Au(III) Alkene Oxyarylation* (R. S. Saha, 2026). The LaTeX source is in `paper/`.
+This repository accompanies the paper *A Cycle-Aware Machine-Learning Model of Elementary-Step Feasibility in Ligand-Enabled Au(I)/Au(III) Alkene Oxyarylation* (R. S. Saha, 2024, revised 2026). The LaTeX source is in `paper/`.
 
 ---
 
