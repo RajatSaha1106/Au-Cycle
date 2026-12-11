@@ -164,7 +164,7 @@ The most useful first DFT set is 20–30 transition states for reductive elimina
   author = {Saha, Rajat Shuvra},
   title  = {A Cycle-Aware Machine-Learning Model of Elementary-Step Feasibility in
             Ligand-Enabled Au(I)/Au(III) Alkene Oxyarylation},
-  year   = {2026},
+  year   = {9th November, 2024},
   note   = {School of Physical Sciences, National Institute of Science Education and Research (NISER)}
 }
 ```
