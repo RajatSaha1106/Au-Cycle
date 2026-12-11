@@ -1,0 +1,427 @@
+\documentclass[9pt,twocolumn,letterpaper]{extarticle}
+% ---- ACS journal-style layout ----
+\usepackage[top=0.75in,bottom=0.8in,left=0.6in,right=0.6in,columnsep=0.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[version=4]{mhchem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[super,comma,sort&compress]{natbib}
+\usepackage[font={small,sf},labelfont=bf,labelsep=period,justification=justified,singlelinecheck=false]{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\definecolor{acsblue}{HTML}{005B9A}\definecolor{ACSBLUE}{HTML}{005B9A}
+% section heads: "■ INTRODUCTION"
+\titleformat{\section}{\normalfont\sffamily\bfseries\normalsize}{}{0pt}{\textcolor{acsblue}{\rule{0.62em}{0.62em}}\hspace{0.4em}\MakeUppercase}
+\titlespacing*{\section}{0pt}{1.3ex plus .3ex}{0.7ex}
+% subsections: bold run-in
+\titleformat{\subsection}[runin]{\normalfont\bfseries}{}{0pt}{}[.]
+\titlespacing*{\subsection}{0pt}{0.9ex plus .2ex}{0.5em}
+\setcounter{secnumdepth}{0}
+% float types used in ACS papers
+\newfloat{scheme}{tbp}{los}\floatname{scheme}{Scheme}
+\newfloat{chart}{tbp}{loc}\floatname{chart}{Chart}
+\captionsetup[scheme]{font={small,sf},labelfont=bf}
+\captionsetup[chart]{font={small,sf},labelfont=bf}
+\pagestyle{fancy}\fancyhf{}
+\fancyfoot[R]{\sffamily\footnotesize\thepage}
+\fancyfoot[L]{\sffamily\footnotesize Saha, Cycle-aware model of Au(I)/Au(III) oxyarylation}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{1em}
+\renewcommand{\refname}{References}
+\input{numbers}
+\makeatletter\renewcommand\@biblabel[1]{(#1)}\makeatother
+\newcommand{\Lig}[1]{\textbf{L#1}}
+\newcommand{\ArI}{Ar--I}
+\newcommand{\st}[2][1.0]{\includegraphics[scale=#1]{struct/#2.pdf}}
+\newcommand{\pubtitle}{A Cycle-Aware Machine-Learning Model of Elementary-Step Feasibility in Ligand-Enabled Au(I)/Au(III) Alkene Oxyarylation}
+
+\begin{document}
+
+\twocolumn[{
+\begin{flushleft}
+{\sffamily\bfseries\LARGE \pubtitle\par}
+\vspace{8pt}
+{\sffamily\large Rajat Shuvra Saha\par}
+\vspace{3pt}
+{\small\itshape School of Physical Sciences, National Institute of Science Education and Research (NISER)\par}
+\vspace{2pt}
+{\small November 9, 2024\par}
+\vspace{8pt}
+\colorbox{acsblue!7}{\begin{minipage}{\dimexpr\textwidth-2\fboxsep\relax}
+\vspace{4pt}\small
+\textsf{\textbf{ABSTRACT:}} Ligand-enabled Au(I)/Au(III) catalysis couples aryl iodides with alkenols to give 2-benzyl oxacycles through oxidative
+addition, alkene coordination, \emph{anti}-oxyauration and C(sp$^2$)--C(sp$^3$) reductive elimination. A model is
+reported that predicts the barrier and reaction energy of each elementary step from descriptors of the catalytic
+intermediates alone and identifies the turnover-determining transition state (TDTS) with the energetic-span model. Inputs
+are a role-tagged molecular graph of the Au(III) $\pi$-complex and \nDesc{} GFN2-xTB descriptors, including Au$\cdots$N
+distances, a hemilability index for the (P,N) ligand, percent buried volume and the C--I bond dissociation energy. A data
+set of \nCycles{} complete cycles (\nLigands{} (P,N) ligands, \nArI{} aryl iodides, \nAlk{} alkenols; \nScans{} relaxed
+scans) was generated at the GFN2-xTB/ALPB level. In leave-one-cycle-out validation, oxidative-addition energetics are
+predicted with roughly half the error of a constant baseline (reverse barrier \maeLOOOA{} vs \mREV{} kcal/mol), and the
+hemilability index of the Au(III) aryl iodide correlates with the reverse barrier ($r=\rHemiRev$). Barriers for
+oxyauration and reductive elimination are not predicted better than the baseline: the former are dominated by
+conformational noise, the latter vary by less than the resolution of the method. At the GFN2-xTB level oxyauration is most
+often turnover-determining, whereas published DFT identifies reductive elimination (17--18 kcal/mol) as rate-limiting. The
+discrepancy is systematic and step-specific, and it defines a minimal set of DFT transition states for a $\Delta$-learning
+correction that the model accommodates.
+\vspace{4pt}
+\end{minipage}}
+\vspace{10pt}
+\end{flushleft}
+}]
+
+
+\section{Introduction}
+
+Gold(I) complexes were long regarded as poor partners for two-electron redox catalysis because of the high
+Au(I)/Au(III) potential. Hemilabile (P,N) and (C,N) ligands changed this picture: by stabilizing square-planar Au(III)
+intermediates, they enable oxidative addition of aryl halides without external oxidants.\cite{font2024,bourissou2021}
+On this platform, oxy- and aminoarylation of alkenes,\cite{patil2022jacs,chemeurj2022} enantioselective variants with
+chiral (P,N) ligands,\cite{patil2022jacs} and a broad set of C--C and C--heteroatom couplings have been
+developed.\cite{font2024,semipinacol} Electronic effects of (P,N) ligands on the individual elementary steps have also
+been examined.\cite{ligandOL}
+
+Development of each new transformation still relies on empirical screening of ligands and substrates. A computational
+tool that indicates, before an experiment, which elementary step will limit turnover would narrow that search, because
+each step responds to a different structural change: oxidative addition to the electron density at gold and the aryl
+halide, oxyauration to the tether and nucleophile, and reductive elimination to the ligand's capacity to release the
+metal at the transition state.
+
+Machine-learning models for homogeneous catalysis usually predict a single outcome such as yield or selectivity.
+Descriptor-based prediction of activation barriers from intermediate structures, without transition-state searches, has
+been shown to reach 70--82\% of predictions within $\pm4$~kcal/mol.\cite{short2023} Here this idea is extended to an entire
+catalytic cycle. The model predicts each step separately and combines the results through the energetic-span
+model,\cite{kozuch2011} so that the output is a mechanistic diagnosis rather than an opaque number. The approach is applied
+to ligand-enabled Au(I)/Au(III) alkene oxyarylation (Scheme~\ref{sch:rxn}).
+
+\begin{scheme*}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\node (a) {\st[0.6]{ArI_PhI}};
+\node[right=-2pt of a] (p1) {\large +};
+\node[right=-4pt of p1] (b) {\st[0.6]{alk_5}};
+\node[right=4pt of b, align=center, font=\scriptsize] (arr) {[(P,N)Au]Cl (10 mol\%)\\[-1pt]
+\tikz\draw[-{Stealth[length=2mm]},thick](0,0)--(3.0,0);\\[-1pt] AgX, base, DCE, 70 \textdegree C};
+\node[right=0pt of arr] (c) {\st[0.6]{prod_PhI_5}};
+\node[below=-4pt of a, font=\scriptsize\bfseries] {1a};
+\node[below=-4pt of b, font=\scriptsize\bfseries] {2a};
+\node[below=-4pt of c, font=\scriptsize\bfseries] {3aa};
+\end{tikzpicture}
+\caption{Ligand-enabled Au(I)/Au(III) 1,2-oxyarylation of an alkenol (representative conditions).}
+\label{sch:rxn}
+\end{scheme*}
+
+\section{Computational Methods}
+
+\subsection{Mechanistic Model}
+The cycle (Scheme~\ref{sch:cycle}) follows the mechanism established for (MeDalphos)Au catalysis.\cite{font2024,chemeurj2022}
+Oxidative addition of \ArI{} to cationic (P,N)Au(I) (\textbf{I0}) gives square-planar \textbf{I1}; silver abstracts iodide and
+the alkene binds to give the dicationic $\pi$-complex \textbf{I2}; outer-sphere \emph{anti} attack of the hydroxyl group and
+deprotonation give the Au(III) alkyl \textbf{I3}; C(sp$^2$)--C(sp$^3$) reductive elimination releases the product and
+regenerates \textbf{I0}. All Au(III) structures were built with the aryl group \emph{trans} to nitrogen, the isomer computed to
+be 29.6~kcal/mol more stable than the alternative owing to the stronger \emph{trans} influence of phosphorus.\cite{chemeurj2022}
+
+\begin{scheme*}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize, ar/.style={-{Stealth[length=2.4mm]}, thick, black!65},
+  lab/.style={align=center, font=\scriptsize\sffamily, text=black!85}]
+\node (I0) at (0,2.75)  {\st[0.7]{I0}};
+\node (I1) at (6.4,0.1) {\st[0.7]{I1}};
+\node (I2) at (0,-2.85) {\st[0.7]{I2}};
+\node (I3) at (-6.4,0.1) {\st[0.7]{I3}};
+\node[font=\small\sffamily\bfseries] at ($(I0.north)+(-1.4,-0.3)$) {I0};
+\node[font=\small\sffamily\bfseries] at ($(I1.south)+(0,0.15)$) {I1};
+\node[font=\small\sffamily\bfseries] at ($(I2.south)+(-1.9,0.3)$) {I2};
+\node[font=\small\sffamily\bfseries] at ($(I3.south)+(0,0.0)$) {I3};
+\draw[ar] ($(I0.east)+(-0.2,0.2)$) to[bend left=22] ($(I1.north)+(0,-0.2)$);
+\draw[ar] ($(I1.south)+(-0.6,0.5)$) to[bend left=22] ($(I2.east)+(-0.3,0)$);
+\draw[ar] ($(I2.west)+(0.4,0)$) to[bend left=22] ($(I3.south)+(0.6,0.3)$);
+\draw[ar] ($(I3.north)+(0,-0.2)$) to[bend left=22] ($(I0.west)+(0.2,0.2)$);
+\node[lab] at (5.6,3.15) {oxidative addition\\+ \textbf{1}};
+\node[lab] at (5.9,-2.75) {iodide abstraction,\\alkene binding\\+ Ag$^+$, + \textbf{2}, $-$ AgI};
+\node[lab] at (-5.6,-2.85) {\emph{anti}-oxyauration\\$-$ H$^+$};
+\node[lab] at (-5.6,3.15) {reductive elimination\\$-$ \textbf{3}};
+\node[lab, font=\footnotesize\sffamily] at (0,0.0) {Ad = 1-adamantyl};
+\end{tikzpicture}
+\caption{Catalytic cycle modeled in this work, shown for \Lig{1} (MeDalphos), PhI and 2,2-dimethylpent-4-en-1-ol. The
+three barrier-crossing steps are oxidative addition (OA), oxyauration (ATT) and reductive elimination (RE).}
+\label{sch:cycle}
+\end{scheme*}
+
+\subsection{Chemical Space}
+Four (P,N) ligands of the 2-(dialkylphosphino)-$N,N$-dialkylaniline family were selected so that each differs from another
+by one structural change (Chart~\ref{ch:space}): \Lig{1} (MeDalphos, Ad$_2$P/NMe$_2$), \Lig{2} ($t$Bu$_2$P/NMe$_2$), \Lig{3}
+($i$Pr$_2$P/NMe$_2$) and \Lig{4} ($i$Pr$_2$P/pyrrolidinyl). Aryl iodides \textbf{1a}--\textbf{1d} span neutral, electron-rich,
+electron-poor and \emph{ortho}-substituted arenes. Alkenols \textbf{2a} and \textbf{2b} cyclize in 5-\emph{exo} (with a
+Thorpe--Ingold tether) and 6-\emph{exo} modes. The full factorial set gives \nCycles{} cycles. 4-Fluoroiodobenzene
+(\textbf{1e}) was withheld entirely and used only for out-of-sample prediction.
+
+\begin{chart*}[t]
+\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[font=\scriptsize, x=1.0cm]
+\node (l1) at (0,0) {\st[0.55]{lig_1}}; \node[below=-6pt of l1, font=\small\sffamily\bfseries] {L1};
+\node (l2) at (3.2,0) {\st[0.55]{lig_2}}; \node[below=-6pt of l2, font=\small\sffamily\bfseries] {L2};
+\node (l3) at (6.2,0) {\st[0.55]{lig_3}}; \node[below=-6pt of l3, font=\small\sffamily\bfseries] {L3};
+\node (l4) at (9.2,0) {\st[0.55]{lig_4}}; \node[below=-6pt of l4, font=\small\sffamily\bfseries] {L4};
+\node (a1) at (12.0,0.9) {\st[0.5]{ArI_PhI}}; \node[below=-6pt of a1, font=\small\sffamily\bfseries] {1a};
+\node (a2) at (14.2,0.9) {\st[0.5]{ArI_4-MeO-C6H4I}}; \node[below=-6pt of a2, font=\small\sffamily\bfseries] {1b};
+\node (a3) at (16.4,0.9) {\st[0.5]{ArI_4-CF3-C6H4I}}; \node[below=-6pt of a3, font=\small\sffamily\bfseries] {1c};
+\node (a4) at (12.0,-1.4) {\st[0.5]{ArI_2-Me-C6H4I}}; \node[below=-6pt of a4, font=\small\sffamily\bfseries] {1d};
+\node (a5) at (14.2,-1.4) {\st[0.5]{ArI_4-F-C6H4I}}; \node[below=-6pt of a5, font=\small\sffamily\bfseries] {1e (test only)};
+\node (b1) at (3.0,-2.6) {\st[0.55]{alk_5}}; \node[below=-6pt of b1, font=\small\sffamily\bfseries] {2a (5-\emph{exo})};
+\node (b2) at (7.6,-2.6) {\st[0.55]{alk_6}}; \node[below=-6pt of b2, font=\small\sffamily\bfseries] {2b (6-\emph{exo})};
+\end{tikzpicture}}
+\caption{Ligands, aryl iodides and alkenols in the data set.}
+\label{ch:space}
+\end{chart*}
+
+\subsection{Electronic Structure and Barrier Estimation}
+All calculations used GFN2-xTB\cite{gfn2} with the ALPB implicit solvent model for dichloromethane\cite{alpb} through
+\texttt{tblite}. Intermediates were assembled on a square-planar template and optimized (L-BFGS). Step energies were defined
+as $\Delta E_{\rm OA}=E(\textbf{I1})-E(\textbf{I0})-E(\textbf{1})$; $\Delta E_{\rm LX}=E(\textbf{I2})+E(\ce{AgI})-E(\textbf{I1})-E(\ce{Ag+})-E(\textbf{2})$;
+$\Delta E_{\rm ATT}$ with pyridine as a model base; and $\Delta E_{\rm RE}$ to product plus \textbf{I0}. Molecular AgI and
+pyridine introduce offsets that are common to all cycles.
+
+Barriers were estimated by relaxed scans along the forming or breaking bond: C$\cdots$I in \textbf{I1} (oxidative addition
+traversed in reverse), O$\cdots$C in \textbf{I2}, and C$\cdots$C in \textbf{I3}. Six constrained optimizations spanned each
+reaction coordinate, preceded by 0.5~\AA{} approach steps when the hydroxyl group started more than 3.7~\AA{} from the alkene.
+The barrier is the largest rise above the running minimum along the path. A scan was rejected if its highest point was the
+final point or the rise exceeded 45~kcal/mol; \nRejected{} of \nScans{} scans were rejected. The forward oxidative-addition
+barrier was obtained as $\max(\Delta E^{\ddagger}_{\rm OA,rev}+\Delta E_{\rm OA},\,0)$.
+
+\subsection{Energetic Span}
+The turnover frequency of a cycle is governed by the energetic span\cite{kozuch2011}
+\begin{equation}
+\delta E=\max_{i,j}\begin{cases}T_i-I_j, & i\ \text{after}\ j\\ T_i-I_j+\Delta E_r, & i\ \text{before}\ j\end{cases}
+\label{eq:span}
+\end{equation}
+where $T_i$ and $I_j$ are transition-state and intermediate energies and $\Delta E_r$ is the reaction energy. The maximizing
+pair defines the TDTS and the turnover-determining intermediate (TDI). Equation~\ref{eq:span} requires only three barriers and
+four step energies, which are the quantities the model predicts.
+
+\subsection{Descriptors}
+\nDesc{} descriptors were computed from optimized intermediates only: Au$\cdots$N and Au$\cdots$P distances in \textbf{I0}--\textbf{I3};
+a hemilability index, defined as the energy required to displace the N donor to 3.8~\AA{} with all other coordinates relaxed,
+evaluated for \textbf{I0} and \textbf{I1}; percent buried volume ($\%V_{\rm bur}$, 3.5~\AA{} sphere)\cite{cavallo}; GFN2 atomic
+charges on Au and on the internal alkene carbon (in place of NBO charges); alkene slippage in \textbf{I2}; square-planarity of
+\textbf{I1}; the C--I bond dissociation energy, ipso-carbon charge and LUMO energy of the aryl iodide; and the HOMO energy and
+ring size of the alkenol.
+
+\subsection{Machine-Learning Model}
+The model (StepNet) combines a graph encoder and a descriptor encoder. The graph is the heavy-atom skeleton of \textbf{I2},
+with gold bonded to P, N, the ipso carbon and both alkene carbons; each node carries element, aromaticity, ring membership,
+degree and a role tag (ligand, gold, aryl, alkenol). Three rounds of message passing\cite{gin}
+\begin{equation}
+\mathbf{h}_i^{(t+1)}=\mathrm{LN}\Big(\mathbf{h}_i^{(t)}+\mathrm{MLP}\big((1+\epsilon)\mathbf{h}_i^{(t)}+\textstyle\sum_{j\in\mathcal N(i)}\mathbf{h}_j^{(t)}\big)\Big)
+\end{equation}
+are followed by mean pooling within each role, concatenation with the encoded descriptors, and seven independent output
+heads: $\Delta E^{\ddagger}_{\rm OA,rev}$, $\Delta E^{\ddagger}_{\rm ATT}$, $\Delta E^{\ddagger}_{\rm RE}$, $\Delta E_{\rm OA}$,
+$\Delta E_{\rm LX}$, $\Delta E_{\rm ATT}$ and $\Delta E_{\rm RE}$. The reverse oxidative-addition barrier is learned in place of
+the forward barrier, which is zero for \nOAzero{} of \nCycles{} cycles. Training used AdamW (500 epochs, weight decay
+$10^{-3}$) with rejected labels masked; reported predictions are three-seed ensembles.
+
+For $\Delta$-learning,\cite{delta} the same network is trained on $y^{\rm high}-y^{\rm low}$ and its output added to
+$y^{\rm low}$. On synthetic data with a known additive correction, the held-out error fell from \deltaLow{} to
+\deltaHigh{} (arbitrary units), which verifies the implementation; no DFT labels were available for this data set.
+
+\subsection{Validation}
+Models were evaluated by leave-one-cycle-out (LOO) and leave-one-ligand-out (LOLO) cross-validation and compared with a
+constant (training-mean) predictor and with ridge regression on the descriptors.
+
+\section{Results and Discussion}
+
+\subsection{Structural Trends}
+All Au(III) structures retained square-planar geometry (mean sum of cis angles in \textbf{I1}, \planarity\textdegree). The
+Au$\cdots$N distance averages \dANIzero~\AA{} in the Au(I) complex \textbf{I0} and contracts to \dANIone~\AA{} in \textbf{I1},
+remaining at \dANItwo{} and \dANIthree~\AA{} in \textbf{I2} and \textbf{I3}. The N donor therefore binds weakly to Au(I) and
+strongly to Au(III), consistent with its proposed role in stabilizing the oxidative-addition product. The N dissociation
+computed by DFT at the reductive-elimination transition state (Au$\cdots$N 2.28$\rightarrow$2.62~\AA)\cite{chemeurj2022}
+is a transition-state feature and is not visible in the intermediates.
+
+\subsection{Energy Landscape at the GFN2-xTB Level}
+Oxidative addition is exothermic by 7--11~kcal/mol with reverse barriers of \revMin--\revMax~kcal/mol, so the forward
+barrier is zero for \nOAzero{} of \nCycles{} cycles (Figure~\ref{fig:scans}). Reductive-elimination scans descend almost
+monotonically, with barriers of \reMin--\reMax~kcal/mol (mean \meanRE). Oxyauration barriers are broadly distributed
+(\attMin--\attMax~kcal/mol, mean \meanATT). The energetic span assigns the TDTS to oxyauration in \nTDTSATT{} cycles, to
+reductive elimination in \nTDTSRE{} and to oxidative addition in \nTDTSOA. A preliminary single-step approach of the
+hydroxyl group from about 6 to 3~\AA{} produced one spurious 111~kcal/mol barrier; the stepwise approach described above
+removed such artefacts.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_scans.pdf}
+\caption{Relaxed scans for all cycles, relative to the starting intermediate. Left: oxidative addition in reverse
+(C$\cdots$I contraction in \textbf{I1}). Center: oxyauration (O$\cdots$C contraction in \textbf{I2}). Right: reductive
+elimination (C$\cdots$C contraction in \textbf{I3}). Colors denote ligands.}
+\label{fig:scans}
+\end{figure*}
+
+\subsection{Comparison with DFT}
+For \Lig{1}, a phenyl group and pent-4-en-1-ol, DFT (B3PW91-D3(BJ), SMD dichloromethane) gives an outer-sphere 5-\emph{exo}
+attack barrier of 2.7~kcal/mol and a reductive-elimination barrier of 17.9~kcal/mol, identifying reductive elimination as the
+likely rate-determining step.\cite{chemeurj2022} GFN2-xTB underestimates the reductive-elimination barrier by 12--17~kcal/mol and
+places oxyauration higher (mean \meanATT{} kcal/mol). The two methods therefore disagree on the identity of the TDTS. Because
+the error is step-specific and systematic, it is suited to a $\Delta$-learning correction, and it identifies where DFT effort
+should be concentrated: reductive-elimination and oxyauration transition states, not oxidative addition, which both levels
+find facile.
+
+\subsection{Model Performance}
+Table~\ref{tab:mae} summarizes cross-validated errors and Figure~\ref{fig:parity} the LOO predictions.
+
+\begin{table}[t]
+\caption{Cross-Validated Mean Absolute Errors (kcal/mol) and TDTS Accuracy$^a$}
+\label{tab:mae}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+ & model & OA$_{\rm rev}$ & $\Delta E_{\rm OA}$ & ATT & RE & TDTS \\
+\midrule
+LOO & Guess the mean & 1.4 & 2.4 & 4.9 & 0.7 & 0.62 \\
+ & Ridge (descriptors) & 0.8 & 0.9 & 6.9 & 0.9 & 0.44 \\
+ & StepNet (descriptors) & 0.8 & 1.0 & 7.1 & 1.0 & 0.56 \\
+ & StepNet (graph + desc.) & 0.8 & 1.0 & 7.5 & 1.0 & 0.53 \\
+\midrule
+LOLO & Guess the mean & 1.5 & 2.3 & 5.0 & 0.8 & 0.62 \\
+ & Ridge (descriptors) & 0.9 & 1.2 & 7.6 & 1.2 & 0.56 \\
+ & StepNet (descriptors) & 1.1 & 1.5 & 6.3 & 1.0 & 0.66 \\
+ & StepNet (graph + desc.) & 1.4 & 1.3 & 6.1 & 0.9 & 0.72 \\
+\bottomrule
+\end{tabular}
+
+\raggedright\scriptsize $^a$OA$_{\rm rev}$: reverse oxidative-addition barrier. TDTS: fraction of cycles whose turnover-determining
+transition state is identified correctly. LOO: leave one cycle out; LOLO: leave one ligand out.
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_parity.pdf}
+\caption{Scanned GFN2-xTB barriers versus LOO predictions of StepNet (graph + descriptors).}
+\label{fig:parity}
+\end{figure*}
+
+\emph{Oxidative addition.} All models improve on the constant predictor: the reverse barrier is predicted to \maeLOOOA{}
+kcal/mol (baseline \mREV) and $\Delta E_{\rm OA}$ to \rDEOA--\gDEOA{} kcal/mol (baseline \mDEOA). The improvement persists, with
+larger errors, for unseen ligands.
+
+\emph{Oxyauration.} No model improves on the baseline (\mATT~kcal/mol). An additive model with one parameter per ligand,
+aryl iodide and alkenol also fails (\addATT~kcal/mol), which indicates that most of the variance (standard deviation
+\sdATT~kcal/mol) is not attributable to the components but to the conformation of the tether in the single starting
+structure.
+
+\emph{Reductive elimination.} Barriers vary with a standard deviation of only \sdRE~kcal/mol; the baseline error is
+\mRE~kcal/mol and no model, including the additive one (\addRE), improves on it.
+
+\emph{TDTS.} Because the oxyauration and reductive-elimination heads are uninformative, the TDTS is identified correctly in
+\accGnnLOO{} of LOO cycles, below the \accMeanLOO{} obtained by always predicting oxyauration; for unseen ligands the graph
+model reaches \accGnnLOLO. With \nCycles{} cycles the graph encoder adds no accuracy over the descriptors.
+
+\subsection{Hemilability Controls Oxidative-Addition Energetics}
+The hemilability index of \textbf{I1} correlates with the reverse oxidative-addition barrier ($r=\rHemiRev$) and with
+$\Delta E_{\rm OA}$ ($r=\rHemiDEOA$) (Figure~\ref{fig:hemi}): the more strongly the N donor binds Au(III), the more stable and less
+reversible the oxidative-addition product. Ligand averages follow the same order for both quantities: \Lig{4} (\hemiPyr,
+\revPyr~kcal/mol), \Lig{3} (\hemiiPr, \reviPr), \Lig{2} (\hemitBu, \revtBu) and \Lig{1} (\hemiAd, \revAd), indicating that bulkier
+phosphines weaken the Au--N interaction. The slightly negative index for \Lig{1} should be treated with caution, since DFT finds
+strong N$\rightarrow$Au donation in the related $\pi$-complex.\cite{chemeurj2022}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{fig_hemi.pdf}
+\caption{Hemilability index of \textbf{I1} versus the reverse oxidative-addition barrier (left) and $\Delta E_{\rm OA}$ (right).}
+\label{fig:hemi}
+\end{figure*}
+
+\subsection{Predicted Pathways for Representative Reactions}
+Figure~\ref{fig:paths} shows four reactions with their per-step barriers and predicted TDTS. For \Lig{1}/\textbf{1a}/\textbf{2a}
+(a) the model predicts reductive elimination as turnover-determining (\paATT{} and \paRE~kcal/mol for ATT and RE), whereas the
+xTB scans assign oxyauration (\caATT{} vs \caRE~kcal/mol); DFT for the closely related pent-4-en-1-ol system agrees with the model's
+assignment.\cite{chemeurj2022} For \Lig{1}/\textbf{1c}/\textbf{2b} (b) the model predicts oxyauration (\pbATT{} kcal/mol), while
+the scans favor reductive elimination by a small margin. For \Lig{4}/\textbf{1b}/\textbf{2b} (c) both assign oxyauration
+(predicted \pcATT, scanned \ccATT~kcal/mol). For the withheld aryl iodide \textbf{1e} with \Lig{3} and \textbf{2a} (d), obtained
+from four intermediate optimizations without scans, the model predicts barriers of \pdOA, \pdATT{} and \pdRE~kcal/mol and a
+reductive-elimination TDTS. Given the performance in Table~\ref{tab:mae}, the oxidative-addition values are reliable, whereas
+the oxyauration and reductive-elimination assignments are tentative.
+
+\begin{figure*}[t]
+\centering
+\newcommand{\pathpanel}[6]{%
+\begin{minipage}[t]{0.245\textwidth}\centering
+{\footnotesize\textbf{(#1)} #2}\\[1pt]
+\begin{tikzpicture}[baseline]
+\node (r1) {\st[0.38]{#3}};
+\node[right=-5pt of r1] (pl) {\scriptsize+};
+\node[right=-5pt of pl] (r2) {\st[0.38]{#4}};
+\end{tikzpicture}\\[-2pt]
+\tikz\draw[-{Stealth[length=1.6mm]},thick](0,0)--(0,-0.35);\\
+\st[0.5]{#5}\\
+\includegraphics[width=\linewidth]{#6}
+\end{minipage}}
+\pathpanel{a}{\Lig{1}, \textbf{1a}, \textbf{2a}}{ArI_PhI}{alk_5}{prod_PhI_5}{path_a.pdf}\hfill
+\pathpanel{b}{\Lig{1}, \textbf{1c}, \textbf{2b}}{ArI_4-CF3-C6H4I}{alk_6}{prod_4-CF3-C6H4I_6}{path_b.pdf}\hfill
+\pathpanel{c}{\Lig{4}, \textbf{1b}, \textbf{2b}}{ArI_4-MeO-C6H4I}{alk_6}{prod_4-MeO-C6H4I_6}{path_c.pdf}\hfill
+\pathpanel{d}{\Lig{3}, \textbf{1e}, \textbf{2a}}{ArI_4-F-C6H4I}{alk_5}{prod_4-F-C6H4I_5}{path_d.pdf}
+\caption{Predicted pathways. Each panel shows the reactants, the oxyarylation product and the forward barriers of oxidative
+addition (OA), oxyauration (ATT) and reductive elimination (RE): gray, GFN2-xTB scans; blue, model (LOO for a--c; trained on all
+\nCycles{} cycles for the withheld substrate in d). TDTS marks the model's turnover-determining transition state. xTB TDTS: (a)
+\caTDTS, (b) \cbTDTS, (c) \ccTDTS.}
+\label{fig:paths}
+\end{figure*}
+
+\subsection{Scope and Limitations}
+The model screens ligands by the strength of the Au(III)--N interaction at the cost of one restrained optimization per ligand,
+and predicts oxidative-addition energetics of new combinations to within about 1~kcal/mol without transition-state searches.
+It does not yet identify the TDTS reliably. Further limitations are the use of a single conformer per intermediate, scans in
+place of saddle-point optimizations, electronic energies in implicit solvent rather than free energies, model reagents for the
+silver and base steps, and a data set too small for the graph encoder to contribute. The following extensions address these
+points: conformer searches on \textbf{I2} before scanning, to remove noise from the oxyauration labels; 20--30 DFT transition
+states (reductive elimination and oxyauration across \Lig{1}--\Lig{4}) to train the $\Delta$ correction; validation against
+reported experimental ligand trends;\cite{ligandOL} and expansion to several hundred cycles including chiral (P,N) ligands,
+N- and carboxylate nucleophiles and aryl bromides.
+
+\section{Conclusions}
+A cycle-aware model has been developed that predicts the energetics of each elementary step of ligand-enabled
+Au(I)/Au(III) alkene oxyarylation from intermediate descriptors and assembles them into a turnover diagnosis through the
+energetic-span model. At the GFN2-xTB level, oxidative-addition energetics are learned and are governed by the hemilability of
+the (P,N) ligand at Au(III). Oxyauration and reductive-elimination labels are limited by conformational noise and by the
+resolution of the method, respectively, and the semiempirical landscape misplaces the turnover-determining step relative to DFT.
+The framework identifies the minimal set of higher-level calculations needed to correct this, and the same code accepts those
+data through its $\Delta$-learning layer.
+
+\section*{Data and Software Availability}
+The \texttt{aucycle} package (structure assembly, GFN2-xTB workflow, descriptors, StepNet, evaluation scripts) and all
+computed data for the \nCycles{} cycles are provided as in the following Github repository: \url{https://github.com/RajatSaha1106/Au-Cycle}
+
+\section*{Author Information}
+\textbf{Corresponding Author:} Rajat Shuvra Saha -- School of Physical Sciences, National Institute of Science Education and
+Research (NISER).
+
+\textbf{Notes:} The author declares no competing financial interest.
+
+\begin{thebibliography}{99}
+\providecommand{\doi}[1]{\url{https://doi.org/#1}}
+\bibitem{font2024} Font, P.; Vald\'es, H.; Ribas, X. Consolidation of the Oxidant-Free Au(I)/Au(III) Catalysis Enabled by the Hemilabile Ligand Strategy. \emph{Angew. Chem., Int. Ed.} \textbf{2024}, \emph{63}, e202405824.
+\bibitem{bourissou2021} Rodriguez, J.; Tabey, A.; Mallet-Ladeira, S.; Bourissou, D. Oxidative Additions of Alkynyl/Vinyl Iodides to Gold and Gold-Catalyzed Vinylation Reactions Triggered by the MeDalphos Ligand. \emph{Chem. Sci.} \textbf{2021}, \emph{12}, 7706--7712.
+\bibitem{patil2022jacs} Chintawar, C. C.; Bhoyare, V. W.; Patil, N. T. Enantioselective Au(I)/Au(III) Redox Catalysis Enabled by Chiral (P,N)-Ligands. \emph{J. Am. Chem. Soc.} \textbf{2022}, \emph{144}, 7089.
+\bibitem{chemeurj2022} Rigoulet, M.; Miqueu, K.; Bourissou, D. Mechanistic Insights about the Ligand-Enabled Oxy-arylation/vinylation of Alkenes via Au(I)/Au(III) Catalysis. \emph{Chem.---Eur. J.} \textbf{2022}, \emph{28}, e202202110.
+\bibitem{semipinacol} Kumbhakar, A.; Das, A. J.; Ambegave, S. B.; Mane, M. V.; Patil, N. T. Gold-Catalyzed Arylative and Alkenylative Semipinacol Rearrangements: Reaction Development, Mechanistic Insights, and Enantioselective Variant. \emph{ACS Catal.} \textbf{2026}, \emph{16}, 3737--3747.
+\bibitem{ligandOL} Treacy, J. W.; Chao, E. Y.; Kunkel, G. E.; Louis-Goff, T.; Tilden, J. A. R.; Spokoyny, A. M.; Maynard, H. D.; Houk, K. N. Electronic Effects of Bidentate P,N-Ligands on the Elementary Steps of Au(I)/Au(III) Reactions Relevant to Cross-Coupling Chemistry. \emph{Org. Lett.} \textbf{2024}, \emph{26}, 10875--10879.
+\bibitem{short2023} Short, M. A. S.; Tovee, C. A.; Willans, C. E.; Nguyen, B. N. High-Throughput Computational Workflow for Ligand Discovery in Catalysis with the CSD. \emph{Catal. Sci. Technol.} \textbf{2023}, DOI: 10.1039/D3CY00083D.
+\bibitem{kozuch2011} Kozuch, S.; Shaik, S. How to Conceptualize Catalytic Cycles? The Energetic Span Model. \emph{Acc. Chem. Res.} \textbf{2011}, \emph{44}, 101--110.
+\bibitem{gfn2} Bannwarth, C.; Ehlert, S.; Grimme, S. GFN2-xTB---An Accurate and Broadly Parametrized Self-Consistent Tight-Binding Quantum Chemical Method. \emph{J. Chem. Theory Comput.} \textbf{2019}, \emph{15}, 1652--1671.
+\bibitem{alpb} Ehlert, S.; Stahn, M.; Spicher, S.; Grimme, S. Robust and Efficient Implicit Solvation Model for Fast Semiempirical Methods. \emph{J. Chem. Theory Comput.} \textbf{2021}, \emph{17}, 4250--4261.
+\bibitem{cavallo} Falivene, L.; Credendino, R.; Poater, A.; Petta, A.; Serra, L.; Oliva, R.; Scarano, V.; Cavallo, L. SambVca 2. A Web Tool for Analyzing Catalytic Pockets with Topographic Steric Maps. \emph{Organometallics} \textbf{2016}, \emph{35}, 2286--2293.
+\bibitem{gin} Xu, K.; Hu, W.; Leskovec, J.; Jegelka, S. How Powerful are Graph Neural Networks? \emph{International Conference on Learning Representations}, 2019.
+\bibitem{delta} Ramakrishnan, R.; Dral, P. O.; Rupp, M.; von Lilienfeld, O. A. Big Data Meets Quantum Chemistry Approximations: The $\Delta$-Machine Learning Approach. \emph{J. Chem. Theory Comput.} \textbf{2015}, \emph{11}, 2087--2096.
+\end{thebibliography}
+
+\end{document}
