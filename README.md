@@ -171,7 +171,7 @@ The most useful first DFT set is 20–30 transition states for reductive elimina
 
 ## License
 
-No license has been chosen yet. Add a `LICENSE` file (MIT and BSD-3-Clause are common choices for research code) before making the repository public.
+The contents of this project is under review for publication and is protected under General Public License, 3.0 (GPL 3.0)
 
 ## Contact
 
